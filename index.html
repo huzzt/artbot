@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOTBOT — AI Art & Animation Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050508;
+      --surface: #0d0d14;
+      --surface2: #13131e;
+      --hot: #ff3c00;
+      --hot2: #ff6b35;
+      --electric: #00f0ff;
+      --violet: #a259ff;
+      --gold: #ffd166;
+      --white: #f0eeff;
+      --muted: #6b6882;
+      --border: rgba(162,89,255,0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── CUSTOM CURSOR ── */
+    #cursor {
+      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+      width: 14px; height: 14px;
+      background: var(--hot);
+      border-radius: 50%;
+      transform: translate(-50%,-50%);
+      transition: transform 0.08s ease, width 0.2s, height 0.2s, background 0.2s;
+      mix-blend-mode: screen;
+    }
+    #cursor-ring {
+      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9998;
+      width: 38px; height: 38px;
+      border: 1.5px solid var(--violet);
+      border-radius: 50%;
+      transform: translate(-50%,-50%);
+      transition: transform 0.25s ease, width 0.25s, height 0.25s;
+    }
+    body:hover #cursor { opacity: 1; }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 48px;
+      background: linear-gradient(to bottom, rgba(5,5,8,0.95), transparent);
+      backdrop-filter: blur(2px);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 0.12em;
+      background: linear-gradient(135deg, var(--hot), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex; gap: 36px; list-style: none;
+      font-size: 0.82rem; letter-spacing: 0.15em; text-transform: uppercase;
+    }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta {
+      padding: 10px 24px;
+      background: var(--hot);
+      color: #fff;
+      border: none; border-radius: 4px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700; font-size: 0.8rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: none; text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-cta:hover { background: var(--hot2); transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+      overflow: hidden;
+    }
+
+    /* Animated mesh gradient bg */
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background: radial-gradient(ellipse 80% 60% at 20% 50%, rgba(255,60,0,0.12) 0%, transparent 60%),
+                  radial-gradient(ellipse 60% 80% at 80% 30%, rgba(162,89,255,0.14) 0%, transparent 60%),
+                  radial-gradient(ellipse 50% 50% at 50% 80%, rgba(0,240,255,0.08) 0%, transparent 60%),
+                  var(--bg);
+      animation: bgShift 12s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0%   { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(25deg); }
+    }
+
+    /* Floating orbs */
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0;
+      animation: float linear infinite;
+    }
+    .orb1 { width:400px; height:400px; background:rgba(255,60,0,0.18); top:-10%; left:-8%; animation-duration:18s; }
+    .orb2 { width:320px; height:320px; background:rgba(162,89,255,0.2); top:20%; right:-5%; animation-duration:22s; animation-delay:-8s; }
+    .orb3 { width:280px; height:280px; background:rgba(0,240,255,0.12); bottom:5%; left:30%; animation-duration:15s; animation-delay:-4s; }
+    @keyframes float {
+      0%,100% { transform: translateY(0px) rotate(0deg); }
+      33%      { transform: translateY(-28px) rotate(5deg); }
+      66%      { transform: translateY(14px) rotate(-3deg); }
+    }
+
+    /* Grid lines */
+    .hero-grid {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(162,89,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(162,89,255,0.05) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+    }
+
+    .hero-tag {
+      position: relative; z-index: 1;
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,60,0,0.12);
+      border: 1px solid rgba(255,60,0,0.35);
+      border-radius: 100px;
+      padding: 6px 18px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--hot2);
+      margin-bottom: 28px;
+      animation: fadeUp 0.8s ease both;
+    }
+    .hero-tag .dot {
+      width: 6px; height: 6px; background: var(--hot); border-radius: 50%;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.6)} }
+
+    h1 {
+      position: relative; z-index: 1;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(5rem, 14vw, 12rem);
+      line-height: 0.9;
+      letter-spacing: 0.04em;
+      background: linear-gradient(160deg, var(--white) 30%, var(--hot) 70%, var(--gold) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: fadeUp 0.9s 0.1s ease both;
+    }
+    .hero-sub {
+      position: relative; z-index: 1;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: rgba(240,238,255,0.6);
+      max-width: 560px;
+      line-height: 1.7;
+      margin: 20px auto 0;
+      animation: fadeUp 0.9s 0.2s ease both;
+    }
+    .hero-sub span { color: var(--electric); font-weight: 700; }
+
+    .hero-actions {
+      position: relative; z-index: 1;
+      display: flex; gap: 16px; margin-top: 44px;
+      animation: fadeUp 0.9s 0.35s ease both;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 16px 36px;
+      background: linear-gradient(135deg, var(--hot), #c42200);
+      color: #fff; border: none; border-radius: 6px;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: none; text-decoration: none;
+      box-shadow: 0 0 32px rgba(255,60,0,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 48px rgba(255,60,0,0.6); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 16px 36px;
+      background: transparent;
+      color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.95rem;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: none; text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--violet); background: rgba(162,89,255,0.08); }
+
+    /* Scroll hint */
+    .scroll-hint {
+      position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+      z-index: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.65rem;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      animation: fadeUp 1s 0.6s ease both;
+    }
+    .scroll-line {
+      width: 1px; height: 50px;
+      background: linear-gradient(to bottom, var(--violet), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+    @keyframes scrollPulse { 0%,100%{opacity:0.3;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.15)} }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      position: relative; overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 0;
+    }
+    .marquee-track {
+      display: flex; width: max-content; gap: 0;
+      animation: marquee 28s linear infinite;
+    }
+    @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+    .marquee-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 40px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem; letter-spacing: 0.2em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .marquee-item .sep { color: var(--hot); font-size: 0.6rem; }
+
+    /* ── SECTIONS COMMON ── */
+    section { position: relative; z-index: 1; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 48px; }
+
+    .section-label {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--hot);
+      margin-bottom: 20px;
+    }
+    .section-label::before {
+      content: ''; display: block; width: 28px; height: 1px;
+      background: var(--hot);
+    }
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 5rem);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--white);
+    }
+    .section-title em { color: var(--hot); font-style: normal; }
+    .section-desc {
+      font-size: 1rem; color: rgba(240,238,255,0.55);
+      max-width: 480px; line-height: 1.75;
+      margin-top: 16px;
+    }
+
+    /* ── STUDIO SECTION (MAIN GENERATOR) ── */
+    #studio {
+      padding: 120px 0 100px;
+    }
+    .studio-grid {
+      display: grid; grid-template-columns: 1fr 1.4fr; gap: 56px;
+      align-items: start; margin-top: 60px;
+    }
+    .studio-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      position: relative; overflow: hidden;
+    }
+    .studio-panel::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--hot), var(--violet), var(--electric));
+    }
+    .panel-title {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .prompt-box {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid rgba(162,89,255,0.2);
+      border-radius: 10px;
+      color: var(--white);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      padding: 16px;
+      resize: none; height: 120px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .prompt-box:focus { border-color: var(--violet); }
+    .prompt-box::placeholder { color: var(--muted); }
+
+    .controls-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;
+    }
+    .control-group label {
+      display: block;
+      font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .control-group select, .control-group input[type=range] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid rgba(162,89,255,0.2);
+      color: var(--white);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-family: 'Syne', sans-serif; font-size: 0.85rem;
+      outline: none; cursor: none;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+    .control-group select:focus { border-color: var(--violet); }
+    .control-group input[type=range] {
+      padding: 4px 0; cursor: none;
+      accent-color: var(--hot);
+    }
+
+    .style-chips {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+    }
+    .chip {
+      padding: 6px 14px;
+      background: var(--surface2);
+      border: 1px solid rgba(162,89,255,0.15);
+      border-radius: 100px;
+      font-size: 0.75rem; color: var(--muted);
+      cursor: none; transition: all 0.2s;
+      user-select: none;
+    }
+    .chip:hover, .chip.active {
+      border-color: var(--hot);
+      color: var(--hot);
+      background: rgba(255,60,0,0.08);
+    }
+
+    .generate-btn {
+      width: 100%; margin-top: 24px;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--hot), #c42200);
+      border: none; border-radius: 10px;
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem; letter-spacing: 0.15em;
+      cursor: none;
+      box-shadow: 0 4px 32px rgba(255,60,0,0.35);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 48px rgba(255,60,0,0.5); }
+    .generate-btn svg { width: 20px; height: 20px; }
+
+    /* Canvas / output area */
+    .canvas-area {
+      border-radius: 16px; overflow: hidden;
+      position: relative;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      aspect-ratio: 1/1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .canvas-placeholder {
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+      color: var(--muted);
+    }
+    .canvas-placeholder svg { width: 64px; height: 64px; opacity: 0.3; }
+    .canvas-placeholder p { font-family: 'Space Mono', monospace; font-size: 0.75rem; letter-spacing: 0.1em; }
+
+    /* Animated canvas art preview (pure CSS) */
+    .art-preview {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 25% 40%, rgba(255,60,0,0.5) 0%, transparent 45%),
+        radial-gradient(circle at 75% 60%, rgba(162,89,255,0.5) 0%, transparent 45%),
+        radial-gradient(circle at 50% 20%, rgba(0,240,255,0.3) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(255,209,102,0.3) 0%, transparent 40%),
+        #08080f;
+      animation: artShift 8s ease-in-out infinite alternate;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .art-preview.visible { opacity: 1; }
+    @keyframes artShift {
+      0%   { filter: hue-rotate(0deg) saturate(1.2); }
+      50%  { filter: hue-rotate(40deg) saturate(1.6); }
+      100% { filter: hue-rotate(-20deg) saturate(1.4); }
+    }
+    .art-overlay-text {
+      position: absolute; bottom: 20px; left: 20px;
+      font-family: 'Space Mono', monospace; font-size: 0.65rem;
+      letter-spacing: 0.1em; color: rgba(255,255,255,0.5);
+      background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+      padding: 6px 12px; border-radius: 4px;
+      display: none;
+    }
+    .art-preview.visible ~ .art-overlay-text { display: block; }
+
+    /* Loading spinner */
+    .spinner {
+      position: absolute; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(5,5,8,0.85);
+    }
+    .spinner.active { display: flex; }
+    .spin-ring {
+      width: 52px; height: 52px;
+      border: 3px solid rgba(162,89,255,0.15);
+      border-top-color: var(--hot);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── FEATURES ── */
+    #features { padding: 100px 0; }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+      margin-top: 60px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px 28px;
+      transition: transform 0.25s, border-color 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .feature-card::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--hot), transparent);
+      transform: scaleX(0); transition: transform 0.3s;
+    }
+    .feature-card:hover { transform: translateY(-5px); border-color: rgba(255,60,0,0.3); }
+    .feature-card:hover::after { transform: scaleX(1); }
+
+    .feature-icon {
+      width: 52px; height: 52px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; margin-bottom: 20px;
+    }
+    .fi-1 { background: rgba(255,60,0,0.12); }
+    .fi-2 { background: rgba(162,89,255,0.12); }
+    .fi-3 { background: rgba(0,240,255,0.1); }
+    .fi-4 { background: rgba(255,209,102,0.1); }
+    .fi-5 { background: rgba(255,60,0,0.12); }
+    .fi-6 { background: rgba(162,89,255,0.12); }
+
+    .feature-card h3 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 1.1rem; margin-bottom: 10px;
+    }
+    .feature-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.7; }
+
+    /* ── GALLERY ── */
+    #gallery { padding: 100px 0; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 220px);
+      gap: 16px;
+      margin-top: 60px;
+    }
+    .gallery-item {
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      cursor: none;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      transition: transform 0.3s;
+    }
+    .gallery-item:hover { transform: scale(1.02); z-index: 2; }
+    .gallery-item:nth-child(1) { grid-column: span 2; }
+    .gallery-item:nth-child(4) { grid-column: span 2; }
+
+    /* CSS-art for gallery items */
+    .gi-art {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+    }
+    .gi-1 { background: radial-gradient(circle at 40% 50%, #ff3c00 0%, #6b0000 50%, #1a0505 100%); }
+    .gi-2 { background: linear-gradient(135deg, #0a0015 0%, #3a0070 50%, #9b00ff 100%); }
+    .gi-3 { background: radial-gradient(ellipse at 60% 40%, #00f0ff 0%, #003060 60%, #000a18 100%); }
+    .gi-4 { background: linear-gradient(160deg, #1a0a00 0%, #7a3500 40%, #ffd166 100%); }
+    .gi-5 { background: radial-gradient(circle at 30% 70%, #ff3c00 0%, #6600aa 50%, #001030 100%); }
+    .gi-6 { background: linear-gradient(200deg, #000508 0%, #003355 40%, #00f0ff 100%); }
+
+    .gallery-label {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      background: rgba(5,5,8,0.75); backdrop-filter: blur(8px);
+      border-radius: 6px; padding: 8px 12px;
+      font-family: 'Space Mono', monospace; font-size: 0.65rem;
+      color: rgba(255,255,255,0.7);
+      opacity: 0; transition: opacity 0.25s;
+      letter-spacing: 0.08em;
+    }
+    .gallery-item:hover .gallery-label { opacity: 1; }
+
+    /* ── ANIMATION MODES ── */
+    #animate { padding: 100px 0; }
+    .anim-cards {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+      margin-top: 60px;
+    }
+    .anim-card {
+      display: flex; gap: 24px; align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      transition: border-color 0.2s;
+    }
+    .anim-card:hover { border-color: rgba(0,240,255,0.3); }
+    .anim-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3rem; line-height: 1;
+      color: rgba(162,89,255,0.25);
+      min-width: 48px;
+    }
+    .anim-info h3 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 1.05rem; margin-bottom: 8px;
+    }
+    .anim-info p { font-size: 0.87rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── PRICING ── */
+    #pricing { padding: 100px 0; }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+      margin-top: 60px;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+      position: relative; overflow: hidden;
+      transition: transform 0.25s, border-color 0.25s;
+    }
+    .price-card:hover { transform: translateY(-6px); }
+    .price-card.featured {
+      border-color: rgba(255,60,0,0.5);
+      background: linear-gradient(160deg, var(--surface), rgba(255,60,0,0.06));
+    }
+    .price-card.featured::before {
+      content: 'MOST POPULAR';
+      position: absolute; top: 0; right: 0;
+      background: var(--hot); color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem; letter-spacing: 0.15em;
+      padding: 5px 14px;
+      border-bottom-left-radius: 10px;
+    }
+    .price-plan {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 16px;
+    }
+    .price-amount {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.5rem; color: var(--white); line-height: 1;
+    }
+    .price-amount span { font-size: 1.2rem; color: var(--muted); }
+    .price-period { font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; margin-top: 4px; }
+    .price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+    .price-features li {
+      font-size: 0.875rem; color: rgba(240,238,255,0.75);
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .price-features li::before { content: '✦'; color: var(--hot); font-size: 0.55rem; margin-top: 5px; flex-shrink: 0; }
+    .price-btn {
+      width: 100%; padding: 14px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: none; text-decoration: none;
+      text-align: center; display: block;
+      transition: all 0.2s;
+    }
+    .price-btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--white);
+    }
+    .price-btn-ghost:hover { border-color: var(--violet); color: var(--violet); }
+    .price-btn-hot {
+      background: linear-gradient(135deg, var(--hot), #c42200);
+      border: none; color: #fff;
+      box-shadow: 0 4px 24px rgba(255,60,0,0.3);
+    }
+    .price-btn-hot:hover { box-shadow: 0 6px 36px rgba(255,60,0,0.5); transform: translateY(-1px); }
+
+    /* ── TESTIMONIALS ── */
+    #testimonials { padding: 100px 0; }
+    .testi-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+      margin-top: 60px;
+    }
+    .testi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 28px;
+    }
+    .testi-stars { color: var(--gold); font-size: 0.85rem; letter-spacing: 3px; margin-bottom: 14px; }
+    .testi-text { font-size: 0.9rem; color: rgba(240,238,255,0.7); line-height: 1.7; font-style: italic; margin-bottom: 20px; }
+    .testi-author { display: flex; align-items: center; gap: 12px; }
+    .testi-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+    .ta-1 { background: linear-gradient(135deg, var(--hot), var(--violet)); }
+    .ta-2 { background: linear-gradient(135deg, var(--electric), var(--violet)); }
+    .ta-3 { background: linear-gradient(135deg, var(--gold), var(--hot)); }
+    .testi-name { font-weight: 700; font-size: 0.88rem; }
+    .testi-role { font-size: 0.75rem; color: var(--muted); }
+
+    /* ── CTA BANNER ── */
+    #cta {
+      padding: 100px 0;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .cta-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 80% at 50% 50%, rgba(255,60,0,0.1) 0%, transparent 70%),
+        var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .cta-inner { position: relative; z-index: 1; }
+    .cta-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem, 8vw, 6.5rem);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--white);
+    }
+    .cta-title em { color: var(--hot); font-style: normal; }
+    .cta-desc {
+      font-size: 1rem; color: rgba(240,238,255,0.5);
+      max-width: 500px; margin: 18px auto 40px; line-height: 1.7;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 60px 0 40px;
+      border-top: 1px solid var(--border);
+    }
+    .footer-inner {
+      display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 48px;
+    }
+    .footer-brand p { font-size: 0.87rem; color: var(--muted); line-height: 1.7; margin: 14px 0 22px; max-width: 260px; }
+    .footer-socials { display: flex; gap: 12px; }
+    .social-btn {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 0.9rem; text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .social-btn:hover { border-color: var(--hot); color: var(--hot); }
+
+    .footer-col h4 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--white); margin-bottom: 16px;
+    }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col ul a { color: var(--muted); font-size: 0.87rem; text-decoration: none; transition: color 0.2s; }
+    .footer-col ul a:hover { color: var(--white); }
+
+    .footer-bottom {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .footer-bottom a { color: var(--muted); text-decoration: none; }
+    .footer-bottom a:hover { color: var(--white); }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 18px 24px; }
+      .nav-links { display: none; }
+      .container { padding: 0 24px; }
+      .studio-grid { grid-template-columns: 1fr; }
+      .features-grid, .anim-cards, .pricing-grid, .testi-grid { grid-template-columns: 1fr; }
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }
+      .gallery-item:nth-child(1), .gallery-item:nth-child(4) { grid-column: span 1; }
+      .footer-inner { grid-template-columns: 1fr 1fr; }
+      .hero-actions { flex-direction: column; align-items: center; }
+      .controls-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom cursor -->
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">HOTBOT</a>
+    <ul class="nav-links">
+      <li><a href="#studio">Studio</a></li>
+      <li><a href="#gallery">Gallery</a></li>
+      <li><a href="#animate">Animate</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+    </ul>
+    <a href="#studio" class="nav-cta">Start Creating</a>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <div class="hero-tag"><span class="dot"></span> AI-Powered Art & Animation Studio</div>
+    <h1>HOTBOT</h1>
+    <p class="hero-sub">
+      Turn words into <span>breathtaking visuals</span> and fluid animations. Powered by next-gen AI — built for artists, designers, and dreamers.
+    </p>
+    <div class="hero-actions">
+      <a href="#studio" class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Open Studio
+      </a>
+      <a href="#gallery" class="btn-secondary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        View Gallery
+      </a>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
+
+  <!-- STUDIO -->
+  <section id="studio">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">AI Studio</div>
+        <h2 class="section-title">CREATE YOUR <em>MASTERPIECE</em></h2>
+        <p class="section-desc">Describe what you see in your mind. HOTBOT brings it to life in seconds — in any style, any mood, any dimension.</p>
+      </div>
+
+      <div class="studio-grid reveal">
+        <!-- Controls -->
+        <div class="studio-panel">
+          <div class="panel-title">Prompt &amp; Settings</div>
+
+          <textarea class="prompt-box" id="promptInput" placeholder="A neon dragon soaring through a cyberpunk cityscape at night, cinematic, ultra-detailed..."></textarea>
+
+          <div class="style-chips" id="styleChips">
+            <span class="chip active" data-style="Cinematic">Cinematic</span>
+            <span class="chip" data-style="Anime">Anime</span>
+            <span class="chip" data-style="Oil Paint">Oil Paint</span>
+            <span class="chip" data-style="Pixel Art">Pixel Art</span>
+            <span class="chip" data-style="Watercolor">Watercolor</span>
+            <span class="chip" data-style="3D Render">3D Render</span>
+            <span class="chip" data-style="Sketch">Sketch</span>
+            <span class="chip" data-style="Surreal">Surreal</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Output Format</label>
+              <select>
+                <option>Square (1:1)</option>
+                <option>Landscape (16:9)</option>
+                <option>Portrait (9:16)</option>
+                <option>Wide (21:9)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Resolution</label>
+              <select>
+                <option>512 × 512</option>
+                <option selected>1024 × 1024</option>
+                <option>2048 × 2048</option>
+                <option>4K Ultra</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>Creativity <span id="creativityVal" style="color:var(--hot)">75</span></label>
+              <input type="range" min="0" max="100" value="75" id="creativitySlider" />
+            </div>
+            <div class="control-group">
+              <label>Detail Level <span id="detailVal" style="color:var(--hot)">80</span></label>
+              <input type="range" min="0" max="100" value="80" id="detailSlider" />
+            </div>
+          </div>
+
+          <button class="generate-btn" id="generateBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Generate Now
+          </button>
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas-area" id="canvasArea">
+          <div class="art-preview" id="artPreview"></div>
+          <div class="canvas-placeholder" id="canvasPlaceholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <p>Your artwork appears here</p>
+          </div>
+          <div class="art-overlay-text" id="artLabel">AI Generated Artwork • HOTBOT Studio</div>
+          <div class="spinner" id="spinner">
+            <div class="spin-ring"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:600px; margin:0 auto">
+        <div class="section-label">Capabilities</div>
+        <h2 class="section-title">EVERYTHING YOU <em>NEED</em></h2>
+        <p class="section-desc" style="margin:0 auto">Professional-grade AI tools packed into one blazing-fast studio platform.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon fi-1">🎨</div>
+          <h3>Text-to-Image</h3>
+          <p>Transform any description into stunning, high-resolution artwork. From photorealism to abstract expressionism.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:0.1s">
+          <div class="feature-icon fi-2">🎬</div>
+          <h3>AI Animation</h3>
+          <p>Bring static images to life with fluid, looping animations powered by temporal coherence AI models.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:0.2s">
+          <div class="feature-icon fi-3">⚡</div>
+          <h3>Instant Generation</h3>
+          <p>Results in under 6 seconds with our distributed GPU infrastructure. No queue. No waiting.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:0.05s">
+          <div class="feature-icon fi-4">🖼️</div>
+          <h3>Style Transfer</h3>
+          <p>Apply any artistic style to your images. Mix and blend styles with precision sliders.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:0.15s">
+          <div class="feature-icon fi-5">🔥</div>
+          <h3>Upscaling 4K</h3>
+          <p>Enhance any image up to 4K resolution with AI-powered detail synthesis. Every pixel perfect.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:0.25s">
+          <div class="feature-icon fi-6">🌐</div>
+          <h3>Commercial License</h3>
+          <p>Every artwork you generate is 100% yours. Full commercial rights included on all paid plans.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">Showcase</div>
+        <h2 class="section-title">FROM THE <em>COMMUNITY</em></h2>
+        <p class="section-desc">Thousands of creators are making incredible things with HOTBOT every day.</p>
+      </div>
+      <div class="gallery-grid reveal">
+        <div class="gallery-item">
+          <div class="gi-art gi-1">🐉</div>
+          <div class="gallery-label">"Lava Dragon" — Cinematic · 4K</div>
+        </div>
+        <div class="gallery-item">
+          <div class="gi-art gi-2">🌌</div>
+          <div class="gallery-label">"Void Portal" — Surreal · 1024px</div>
+        </div>
+        <div class="gallery-item">
+          <div class="gi-art gi-3">🤖</div>
+          <div class="gallery-label">"Mech Mind" — 3D Render · 2K</div>
+        </div>
+        <div class="gallery-item">
+          <div class="gi-art gi-4">🏙️</div>
+          <div class="gallery-label">"Golden City" — Anime · 4K</div>
+        </div>
+        <div class="gallery-item">
+          <div class="gi-art gi-5">🌺</div>
+          <div class="gallery-label">"Neon Bloom" — Oil Paint · 2K</div>
+        </div>
+        <div class="gallery-item">
+          <div class="gi-art gi-6">🌊</div>
+          <div class="gallery-label">"Digital Ocean" — Watercolor · 1K</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANIMATION MODES -->
+  <section id="animate">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">Animation Engine</div>
+        <h2 class="section-title">MOTION THAT <em>MOVES</em></h2>
+        <p class="section-desc">Four cutting-edge animation modes to transform any still image into cinematic motion.</p>
+      </div>
+      <div class="anim-cards">
+        <div class="anim-card reveal">
+          <div class="anim-num">01</div>
+          <div class="anim-info">
+            <h3>Parallax Depth</h3>
+            <p>Intelligent depth mapping creates dimensional motion. Foreground and background elements shift naturally to simulate camera movement.</p>
+          </div>
+        </div>
+        <div class="anim-card reveal" style="transition-delay:0.1s">
+          <div class="anim-num">02</div>
+          <div class="anim-info">
+            <h3>Fluid Warp</h3>
+            <p>Organic flowing animations that make water, fire, clouds, and fabric ripple and move as if alive.</p>
+          </div>
+        </div>
+        <div class="anim-card reveal" style="transition-delay:0.05s">
+          <div class="anim-num">03</div>
+          <div class="anim-info">
+            <h3>Temporal Loop</h3>
+            <p>Seamlessly looping GIFs and video clips. Perfect for social media, wallpapers, and web backgrounds.</p>
+          </div>
+        </div>
+        <div class="anim-card reveal" style="transition-delay:0.15s">
+          <div class="anim-num">04</div>
+          <div class="anim-info">
+            <h3>Character Rig</h3>
+            <p>Detect characters in any image and animate them with natural walk cycles, gestures, and expressions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:500px; margin:0 auto">
+        <div class="section-label">Pricing</div>
+        <h2 class="section-title">SIMPLE &amp; <em>FAIR</em></h2>
+        <p class="section-desc" style="margin:0 auto">Start free. Scale when you're ready. No hidden fees, ever.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card reveal">
+          <div class="price-plan">Starter</div>
+          <div class="price-amount"><span>$</span>0</div>
+          <div class="price-period">Free forever</div>
+          <ul class="price-features">
+            <li>50 image generations/month</li>
+            <li>512×512 max resolution</li>
+            <li>5 animation exports</li>
+            <li>Community gallery access</li>
+            <li>Watermarked downloads</li>
+          </ul>
+          <a href="#" class="price-btn price-btn-ghost">Get Started Free</a>
+        </div>
+        <div class="price-card featured reveal" style="transition-delay:0.1s">
+          <div class="price-plan">Creator</div>
+          <div class="price-amount"><span>$</span>19</div>
+          <div class="price-period">per month</div>
+          <ul class="price-features">
+            <li>1,000 image generations/month</li>
+            <li>4K max resolution</li>
+            <li>Unlimited animation exports</li>
+            <li>All style presets unlocked</li>
+            <li>No watermark · Commercial license</li>
+            <li>Priority GPU queue</li>
+          </ul>
+          <a href="#" class="price-btn price-btn-hot">Start Creating</a>
+        </div>
+        <div class="price-card reveal" style="transition-delay:0.2s">
+          <div class="price-plan">Studio</div>
+          <div class="price-amount"><span>$</span>59</div>
+          <div class="price-period">per month</div>
+          <ul class="price-features">
+            <li>Unlimited generations</li>
+            <li>8K ultra resolution</li>
+            <li>API access + webhooks</li>
+            <li>Custom model fine-tuning</li>
+            <li>Team collaboration tools</li>
+            <li>Dedicated support line</li>
+          </ul>
+          <a href="#" class="price-btn price-btn-ghost">Contact Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="testimonials">
+    <div class="container">
+      <div class="reveal" style="text-align:center">
+        <div class="section-label">Testimonials</div>
+        <h2 class="section-title">LOVED BY <em>CREATORS</em></h2>
+      </div>
+      <div class="testi-grid">
+        <div class="testi-card reveal">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-text">"HOTBOT completely changed how I concept my album covers. I can visualize ideas in seconds that used to take days with a designer."</p>
+          <div class="testi-author">
+            <div class="testi-avatar ta-1">🎵</div>
+            <div>
+              <div class="testi-name">Zara Mitchell</div>
+              <div class="testi-role">Music Producer, LA</div>
+            </div>
+          </div>
+        </div>
+        <div class="testi-card reveal" style="transition-delay:0.1s">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-text">"The animation engine is wild. I created a full animated short using only HOTBOT — no traditional software, no team. Just me and prompts."</p>
+          <div class="testi-author">
+            <div class="testi-avatar ta-2">🎬</div>
+            <div>
+              <div class="testi-name">Carlos Reyes</div>
+              <div class="testi-role">Indie Filmmaker, Mexico City</div>
+            </div>
+          </div>
+        </div>
+        <div class="testi-card reveal" style="transition-delay:0.2s">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-text">"As a game artist, HOTBOT saves me insane amounts of time on concept art. The quality is genuinely stunning at 4K resolution."</p>
+          <div class="testi-author">
+            <div class="testi-avatar ta-3">🎮</div>
+            <div>
+              <div class="testi-name">Yuki Tanaka</div>
+              <div class="testi-role">Game Artist, Tokyo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <div class="cta-bg"></div>
+    <div class="container cta-inner reveal">
+      <div class="section-label" style="justify-content:center; margin:0 auto 20px">Start Today</div>
+      <h2 class="cta-title">CREATE SOMETHING<br><em>EXTRAORDINARY</em></h2>
+      <p class="cta-desc">Join over 120,000 artists, designers, and dreamers already using HOTBOT to push the boundaries of visual creativity.</p>
+      <div class="hero-actions" style="justify-content:center">
+        <a href="#studio" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Launch Studio — Free
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="#" class="nav-logo" style="font-size:1.8rem">HOTBOT</a>
+          <p>The most powerful AI art and animation studio. Create stunning visuals with just a few words.</p>
+          <div class="footer-socials">
+            <a href="#" class="social-btn">𝕏</a>
+            <a href="#" class="social-btn">in</a>
+            <a href="#" class="social-btn">▶</a>
+            <a href="#" class="social-btn">◉</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#">Image Studio</a></li>
+            <li><a href="#">Animation Lab</a></li>
+            <li><a href="#">Style Library</a></li>
+            <li><a href="#">API Access</a></li>
+            <li><a href="#">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="#">Documentation</a></li>
+            <li><a href="#">Prompt Guide</a></li>
+            <li><a href="#">Community</a></li>
+            <li><a href="#">Blog</a></li>
+            <li><a href="#">Status</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Company</h4>
+          <ul>
+            <li><a href="#">About Us</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Terms of Service</a></li>
+            <li><a href="#">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2025 HOTBOT Studio. All rights reserved.</span>
+        <span>Made with 🔥 for creators everywhere</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ── CURSOR ──
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animateCursor() {
+      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    document.querySelectorAll('a, button, .chip, .gallery-item').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.transform = 'translate(-50%,-50%) scale(2.2)'; ring.style.transform = 'translate(-50%,-50%) scale(1.4)'; });
+      el.addEventListener('mouseleave', () => { cursor.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.transform = 'translate(-50%,-50%) scale(1)'; });
+    });
+
+    // ── MARQUEE ──
+    const marqItems = ['Text to Image','AI Animation','Style Transfer','4K Upscaling','Pixel Art','Cinematic Renders','Fluid Motion','Dreamscape Generator','Neural Canvas','Temporal Loops','Character Rigs','Commercial License'];
+    const track = document.getElementById('marqueeTrack');
+    [...marqItems, ...marqItems].forEach(t => {
+      const d = document.createElement('div');
+      d.className = 'marquee-item';
+      d.innerHTML = `${t} <span class="sep">✦</span>`;
+      track.appendChild(d);
+    });
+
+    // ── STYLE CHIPS ──
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      });
+    });
+
+    // ── SLIDERS ──
+    const cSlider = document.getElementById('creativitySlider');
+    const dSlider = document.getElementById('detailSlider');
+    cSlider.addEventListener('input', () => { document.getElementById('creativityVal').textContent = cSlider.value; });
+    dSlider.addEventListener('input', () => { document.getElementById('detailVal').textContent = dSlider.value; });
+
+    // ── GENERATE BUTTON ──
+    const genBtn = document.getElementById('generateBtn');
+    const artPreview = document.getElementById('artPreview');
+    const placeholder = document.getElementById('canvasPlaceholder');
+    const spinner = document.getElementById('spinner');
+    const artLabel = document.getElementById('artLabel');
+
+    const gradients = [
+      'radial-gradient(circle at 30% 40%, #ff3c00 0%, #6b0000 45%, #1a0505 100%)',
+      'radial-gradient(ellipse at 60% 30%, #a259ff 0%, #1a003a 50%, #050508 100%)',
+      'radial-gradient(circle at 50% 60%, #00f0ff 0%, #003060 55%, #000a18 100%)',
+      'linear-gradient(135deg, #0a0015 0%, #6600aa 40%, #ff3c00 70%, #ffd166 100%)',
+      'radial-gradient(ellipse at 20% 70%, #ffd166 0%, #c42200 40%, #1a0505 100%)',
+      'conic-gradient(from 45deg, #ff3c00, #a259ff, #00f0ff, #ffd166, #ff3c00)',
+    ];
+    let gradIdx = 0;
+
+    genBtn.addEventListener('click', () => {
+      placeholder.style.display = 'none';
+      artPreview.classList.remove('visible');
+      spinner.classList.add('active');
+
+      setTimeout(() => {
+        spinner.classList.remove('active');
+        artPreview.style.background = gradients[gradIdx % gradients.length];
+        artPreview.classList.add('visible');
+        gradIdx++;
+        const style = document.querySelector('.chip.active')?.dataset.style || 'Custom';
+        const prompt = document.getElementById('promptInput').value || 'AI Generated Artwork';
+        artLabel.textContent = `"${prompt.slice(0,40)}${prompt.length > 40 ? '…' : ''}" · ${style} · HOTBOT`;
+      }, 2200);
+    });
+
+    // ── SCROLL REVEAL ──
+    const revealEls = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => io.observe(el));
+
+    // ── NAV SCROLL ──
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+      nav.style.background = window.scrollY > 60
+        ? 'rgba(5,5,8,0.97)'
+        : 'linear-gradient(to bottom, rgba(5,5,8,0.95), transparent)';
+    });
+  </script>
+</body>
+</html>
